@@ -1,0 +1,24 @@
+@startuml
+!include <C4/C4_Context>
+
+title Архитектура "АгроТех Х - Животноводство"
+
+Person(ceo, "Директор хозяйства", "Управление через веб-портал")
+Person(analyst, "Аналитик", "Работа с BI-системой")
+Person(zooengineer, "Зооинженер", "Использует мобильное приложение или веб-портал управления фермой")
+
+System(farm, "Система управления фермой", "Контроль за животными, запасами воды и корма. Реагирование на нештатные ситуации.")
+System(center, "Центральная система управления животноводством", "Доступ к данным по всем фермам, Анализ данных, Бухгалтерия, Кадры")
+
+System_Ext(mobile_carrier_gateway, "Шлюз отправки SMS")
+System_Ext(ignition_mobile_app, "Ignition Perspective мобильное приложение", "Android, iOS")
+
+Rel(ceo, center, "Управляет организацией", "HTTP")
+Rel(analyst, center, "Работает с системой аналитики", "HTTP")
+Rel(farm, center, "Синхронизирует данные", "gRPC")
+Rel(zooengineer, ignition_mobile_app, "Загружает отчёты/Выполняет мониторинг/Получает информацию", "HTTP, Socket")
+Rel(zooengineer, farm, "Загружает отчёты/Выполняет мониторинг/Получает информацию через Ignition веб-портал", "HTTP")
+Rel(ignition_mobile_app, farm, "Взаимодействует")
+Rel(farm, mobile_carrier_gateway, "Отправляет SMS сообщения", "HTTP, SMPP")
+
+@enduml

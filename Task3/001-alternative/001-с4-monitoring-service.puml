@@ -1,0 +1,43 @@
+@startuml
+!include <C4/C4_Component>
+
+title Code Diagram - Система управления фермой.\nВеб-портал управления фермой.\nСистема мониторинга и управления
+
+class Shift {
+    - id: unsigned long
+    - started_at: timestamp
+    - ended_at: timestamp|null
+    - incidents: unsigned smallint
+    + unsigned smallint getIncidentsCount()
+    + void addIncident()
+    + bool startShift()
+    + bool closeShift()
+}
+
+class Incident {
+    - id: unsigned long
+    - shift_id: unsigned long
+    - incident_type: unsigned smallint
+    - fired_at: timestamp
+    - resolved_at: timestamp|null
+    - resolved_by_id: unsigned int|null
+    + bool markAsResolved()
+    + bool isResolved()
+    + unsigned long getReactionSec()
+}
+
+class User {
+    - id: unsigned int
+    - name: string
+    - position: string
+    - farm_id: unsigned int
+
+    + int getId()
+    + string getName()
+    + string getPosition()
+}
+
+Incident "1" -- "0 ... 1 " User: Содержит идентификатор сотрудника
+
+Shift "1  " o-- "0...*" Incident: Содержит записи об инцидентах
+@enduml

@@ -1,0 +1,52 @@
+@startuml
+!include <C4/C4_Component>
+
+title Code Diagram - Центральная система управления животноводством.\nСистема обработки запросов от ферм.\nОбработка отчётов зооинженеров
+
+class Report {
+    - id: unsigned long
+    - employee_id: unsigned int|null
+    - content: blob
+    - last_edit_employee_id: unsigned int|null
+    - delete_employee_id: unsigned int|null
+    - published_at: timestamp
+    - edited_at: timestamp|null
+    - deleted_at: timestamp|null
+
+    + timestamp getPublishedAt()
+    + timestamp|null getEditedAt()
+    + timestamp|null getDeletedAt()
+    + bool isDeleted()
+    + bool isEdited()
+    + blob getContent()
+    + unsigned int getAuthorId()
+}
+
+class AnimalReportRecord {
+    - id: unsigned int
+    - report_id: unsigned long
+    - animal_type: unsigned smallint
+    - good_condition_cnt: unsigned int
+    - newbord_cnt: unsigned int
+    - deceased_cnt: unsigned int
+    - ill_cnt: unsigned int
+    + unsigned int getTotalGrownAlive()
+    + unsigned int getDeceased()
+    + unsigned int getTotal()
+}
+
+class User {
+    - id: unsigned int
+    - name: string
+    - position: string
+    - farm_id: unsigned int
+
+    + int getId()
+    + string getName()
+    + string getPosition()
+}
+
+Report "1" -- "0 ... 3 " User: Содержит идентификатор сотрудника
+
+Report "1  " o-- "1...*" AnimalReportRecord: Содержит записи о животных
+@enduml

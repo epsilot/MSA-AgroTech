@@ -1,0 +1,36 @@
+@startuml
+!include <C4/C4_Container>
+!include <C4/C4_Component>
+
+title Component Diagram - Система управления фермой. Веб-портал управления фермой
+
+Container_Boundary(farm, "Система управления фермой") {
+    Container(scada, "SCADA система", "Ignition")
+    ContainerDb(ldap_local, "LDAP сервер", "LDAP")
+
+    Container(web_app_farm, "Веб-портал управления фермой", "React") {
+        Component(user_auth, "Управление пользователями")
+        Component(population_register, "Учёт поголовья")
+        Component(monitoring_dashboard, "Система мониторинга и управления")
+
+        Component(user_service, "Логика аутентификации и авторизации пользователей")
+        Component(population_service, "Логика работы с отчётами")
+        Component(monitoring_service, "Логика работы с оповещениями")
+
+        Component(ldap_repo, "Уровень взаимодействия с LDAP")
+        Component(scada_repo, "Уровень взаимодействия с Ignition")
+
+        Rel(user_auth, user_service, "Отправляет запросы на аутентификацию и авторизацию")
+        Rel(population_register, population_service, "Выполняет CRUD операции с отчётами")
+        Rel(monitoring_dashboard, monitoring_service, "Получает данные метрик и реагирует на нештатные события")
+
+        Rel(user_service, ldap_repo, "Обмен данными")
+        Rel(population_service, scada_repo, "Обмен данными")
+        Rel(monitoring_service, scada_repo, "Обмен данными")
+    }
+
+    Rel(scada_repo, scada, "Читает данные")
+    Rel(ldap_repo, ldap_local, "Выполняет аутентификацию и авторизацию")
+}
+
+@enduml

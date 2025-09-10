@@ -1,0 +1,111 @@
+@startuml
+!include <C4/C4_Container>
+!include <C4/C4_Component>
+
+title Архитектура "АгроТех Х - Животноводство"
+
+Person(ceo, "Директор хозяйства", "Управление через веб-портал")
+Person(analyst, "Аналитик", "Работа с BI-системой")
+Person(zooengineer, "Зооинженер", "Использует мобильное приложение или web интерфейс")
+
+Container_Ext(ignition_mobile_app, "Ignition Perspective мобильное приложение", "Android, iOS")
+Container_Ext(ignition_web_app, "Ignition Web интерфейс")
+System_Ext(mobile_carrier_gateway, "Шлюз отправки SMS")
+
+System_Boundary(platform, "АгроТех Х - Животноводство") {
+    Container_Boundary(farm, "Система управления фермой") {
+        Container(water_quality, "Датчики качества воды", "", "Оценка качества фильтрации воды")
+        Container(food_system, "Кормушка", "", "Датчик уровня корма и управление подачей корма")
+        Container(water_system, "Поилка", "", "Датчик уровня воды и управление подачей воды")
+        Container(cameras, "IP камеры", "", "Наблюдение за животными")
+
+        Container(emqx, "MQTT брокер", "EMQX", "Буферизация и трансформация измерений")
+
+        Container(scada, "SCADA система", "Ignition", "Управление фермой")
+        ContainerDb(tsdb, "База временных рядов", "TimescaleDB", "Данные измерений")
+        ContainerDb(ldap_local, "LDAP сервер", "LDAP", "Управление аутентификацией и авторизацией")
+
+        ContainerQueue(rabbit, "Брокер сообщений", "RabbitMQ")
+
+        Container(inference, "CV/ML вывод и управление", "Python/Proprietary", "Управление камерами, распознавание, генерация оповещений") {
+            Component(video_balancer, "Балансирование видео потока")
+            Component(inference_component, "Нейросетевой анализ")
+        }
+
+        Container(sync, "Система синхронизации", "Python", "Синхронизация данных с центральной платформой") {
+            Component(connection_watcher, "Контроль соединения")
+            Component(sync_worker, "Выполнение синхронизации")
+        }
+
+        Rel(water_quality, emqx, "Передаёт данные", "LoRaWAN")
+        Rel(food_system, emqx, "Передаёт данные", "LoRaWAN")
+        Rel(water_system, emqx, "Передаёт данные", "LoRaWAN")
+        Rel(cameras, inference, "Передаёт данные", "Wi-Fi")
+        Rel(cameras, scada, "Передаёт данные", "Wi-Fi")
+        Rel(emqx, scada, "Передаёт данные", "MQTT")
+        Rel(emqx, rabbit, "Передаёт данные", "MQTT")
+        Rel(scada, tsdb, "Передаёт данные о измерениях")
+        Rel(scada, food_system, "Управляет подачей корма", "Modbus TCP")
+        Rel(scada, water_system, "Управляет подачей воды", "Modbus TCP")
+
+        Rel(sync, rabbit, "Читает данные о измерениях и событиях")
+        Rel(inference, scada, "Генерирует события")
+        Rel(inference, rabbit, "Генерирует события")
+        Rel(scada, rabbit, "Генерирует события")
+
+        Rel(scada, ldap_local, "Выполняет аутентификацию и авторизацию")
+
+        Rel(sync, scada, "Генерирует события о проблемах со связью")
+    }
+
+    Container_Boundary(center, "Центральная система управления животноводством") {
+        Container(api_gateway, 'API шлюз')
+        Container(sync_request_handler, "Система обработки запросов от ферм", "Go") {
+            Component(handler_sensor_raw_data, "Обработка сырых данных измерений")
+            Component(handler_alarms, "Обработка событий о нештатных ситуациях")
+            Component(handler_reports, "Обработка отчётов зооинженеров")
+            Component(handler_forage, "Обработка отчётов о запасах корма")
+        }
+
+        ContainerQueue(kafka, "Брокер сообщений", "Apache Kafka", "Шина данных")
+        Container(data_storage, "Хранилища данных", "MinIO, ClickHouse")
+        Container(bi, "BI система", "Power BI", "Отчеты и визуализация")
+        Container(analytics, "Аналитический модуль", "Python+Spark", "Анализ эффективности")
+
+        Container(ldap_center, "Центральный LDAP сервер", "LDAP", "Управление аутентификацией и авторизацией")
+
+        ContainerDb(erp, "ERP система (1С:Цифровое животноводство)", "1С", "Финансы, склад, кадры")
+        Container(web_interface, "Веб-портал", "React", "Управление хозяйством")
+
+        Rel(api_gateway, sync_request_handler, "Маршрутизирует запросы")
+        Rel(sync_request_handler, kafka, "Публикует данные")
+        Rel(sync_request_handler, erp, "Публикует данные о потреблении корма, воды и состоянии поголовья", "REST")
+
+        Rel(kafka, data_storage, "Передаёт данные", "Kafka Connect+S3, ETL+Airflow")
+        Rel(data_storage, analytics, "Доступ к данным", "Spark, SQL")
+        Rel(analytics, bi, "Передает отчеты", "ODBC")
+        Rel(analytics, web_interface, "Формирует рекомендации", "WebSocket")
+
+        Rel(web_interface, erp, "Синхронизация данных", "REST API")
+        Rel(erp, data_storage, "Бизнес-данные", "ETL")
+
+        Rel(web_interface, ldap_center, "Выполняет аутентификацию и авторизацию")
+        Rel(analytics, ldap_center, "Выполняет аутентификацию и авторизацию")
+        Rel(bi, ldap_center, "Выполняет аутентификацию и авторизацию")
+        Rel(erp, ldap_center, "Выполняет аутентификацию и авторизацию")
+    }
+}
+
+Rel(zooengineer, ignition_web_app, "Мониторит, создаёт метрики")
+Rel(zooengineer, ignition_mobile_app, "Мониторит, загружает полевые отчёты")
+Rel(zooengineer, mobile_carrier_gateway, "Получает SMS уведомления")
+Rel(ceo, web_interface, "Использует")
+Rel(analyst, bi, "Анализирует")
+
+Rel(ignition_web_app, scada, "Использует")
+Rel(ignition_mobile_app, scada, "Использует")
+Rel(scada, mobile_carrier_gateway, "Отправляет SMS оповещения")
+Rel(sync, api_gateway, "Отправляет запросы на синхронизацию", "gRPC")
+
+
+@enduml

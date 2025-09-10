@@ -1,0 +1,32 @@
+@startuml
+!include <C4/C4_Container>
+!include <C4/C4_Component>
+
+title Component Diagram - Система управления фермой. CV/ML вывод и управление
+
+Container_Boundary(farm, "Система управления фермой") {
+    Container(cameras, "IP камеры", "", "Наблюдение за животными")
+
+    Container(inference, "CV/ML вывод и управление", "Python/Proprietary", "Управление камерами, распознавание, генерация оповещений") {
+        Component(video_balancer, "Балансирование видео потока")
+        Component(inference_component, "Нейросетевой анализ")
+
+        Component(inference_service, "Логика выполнения анализа")
+        Component(broker_repo, "Уровень взаимодействия с брокером")
+        Component(scada_repo, "Уровень взаимодействия с Ignition")
+
+        Rel(inference_component, inference_service, "Выполняет анализ")
+        Rel(inference_component, broker_repo, "Генерирует события")
+        Rel(inference_component, scada_repo, "Генерирует события, передаёт размеченный видео поток")
+    }
+
+    ContainerQueue(rabbit, "Брокер сообщений")
+    Container(scada, "SCADA система", "Ignition", "Управление фермой")
+
+    Rel(scada_repo, scada, "Передаёт данные")
+    Rel(cameras, video_balancer, "Передаёт данные", "Wi-Fi")
+    Rel(video_balancer, inference_component, "Распределяет данные")
+    Rel(broker_repo, rabbit, "Пишет сообщения в очередь")
+}
+
+@enduml

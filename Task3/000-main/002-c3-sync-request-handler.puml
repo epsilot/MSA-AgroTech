@@ -1,0 +1,43 @@
+@startuml
+!include <C4/C4_Container>
+!include <C4/C4_Component>
+
+title Component Diagram - Центральная система управления животноводством. Система обработки запросов от ферм
+
+Container(farm, "Система управления фермой")
+
+Container_Boundary(center, "Центральная система управления животноводством") {
+
+    Container(api_gateway, 'API шлюз')
+    ContainerQueue(kafka, "Брокер сообщений", "Apache Kafka")
+    ContainerDb(erp, "ERP система", "1C")
+
+    Container(sync_request_handler, "Система обработки запросов от ферм") {
+        Component(handler_sensor_raw_data, "Обработка сырых данных измерений")
+        Component(handler_alarms, "Обработка событий о нештатных ситуациях")
+        Component(handler_reports, "Обработка отчётов зооинженеров")
+        Component(handler_forage, "Обработка отчётов о запасах корма")
+
+        Component(reports_service, "Логика обработки отчётов")
+        Component(forage_service, "Логика обработки отчётов о запасах корма")
+
+        Component(kafka_repo, "Уровень взаимодействия с Kafka")
+        Component(erp_repo, "Уровень взаимодействия с ERP")
+
+        Rel(handler_sensor_raw_data, kafka_repo, "Передаёт данные")
+        Rel(handler_alarms, kafka_repo, "Передаёт данные")
+
+        Rel(handler_reports, reports_service, "Обрабатывает отчёты")
+        Rel(handler_forage, forage_service, "Обрабатывает отчёты")
+
+        Rel(reports_service, erp_repo, "Публикует данные в ERP")
+        Rel(forage_service, erp_repo, "Публикует данные в ERP")
+    }
+
+    Rel(api_gateway, sync_request_handler, "Маршрутизирует запросы")
+    Rel(kafka_repo, kafka, "Публикует данные")
+    Rel(erp_repo, erp, "Публикует данные")
+}
+
+Rel(farm, api_gateway, "Отправляет запросы на синхронизацию", "gRPC")
+@enduml

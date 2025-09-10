@@ -1,0 +1,37 @@
+@startuml
+!include <C4/C4_Container>
+!include <C4/C4_Component>
+
+title Component Diagram - Система управления фермой. Система синхронизации
+
+Container_Boundary(farm, "Система управления фермой") {
+    Container(sync, "Система синхронизации", "Python", "Синхронизация данных с центральной платформой") {
+        Component(connection_watcher, "Контроль соединения")
+        Component(sync_worker, "Выполнение синхронизации")
+
+        Component(connection_service, "Логика управления соединениями")
+
+        Component(db_repo, "Уровень взаимодействия с БД")
+        Component(broker_repo, "Уровень взаимодействия с брокером")
+
+        Rel(connection_watcher, connection_service, "Изменяет информацию о соединении")
+        Rel(connection_service, db_repo, "CRUD")
+        Rel(sync_worker, broker_repo, "Запрашивает данные на синхронизацию, Отправляет ACK")
+        Rel(sync_worker, connection_service, "Проверяет доступность соединения")
+    }
+
+    ContainerQueue(rabbit, "Брокер сообщений")
+    ContainerDb(tsdb, "TimescaleDB")
+
+    Rel(db_repo, tsdb, "CRUD")
+    Rel(broker_repo, rabbit, "Читает сообщения из очередей, Отправляет подтверждения")
+
+
+}
+
+Container(center, "Центральная система управления животноводством")
+
+Rel(connection_watcher, center, "Проверяет наличие соединения")
+Rel(sync_worker, center, "Отправляет запросы с данными", "gRPC")
+
+@enduml
